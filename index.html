@@ -8088,17 +8088,41 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         return { id: b + cx + "," + cz, name: n[0], jp: n[1], sub: n[2], b };
       }
 
-      function findSpawn() {
-        const f = FAM[0];
-        for (let t = 0; t > -60000; t -= 40) {
-          const x = centerOf(f, 0, t),
-            z = t;
+      /* five starting towns on the two main roads — one is picked at random each ride */
+      function spawnAlong(f, dir, from) {
+        for (let k = 0; k < 1500; k++) {
+          const t = from + dir * k * 40,
+            x = f.ax ? t : centerOf(f, 0, t),
+            z = f.ax ? centerOf(f, 0, t) : t;
           if (townM(x, z) > 0.7 && baseH(x, z) > WATER_Y + 2) {
-            const d = dwarp(t, f.k);
-            return { x, z, heading: Math.atan2(d, 1) };
+            const d = dwarp(t, f.k) * f.amp, // road tangent, so the car starts facing down the road
+              hx = f.ax ? 1 : d,
+              hz = f.ax ? d : 1;
+            return { x, z, heading: Math.atan2(-dir * hx, -dir * hz) };
           }
         }
-        return { x: centerOf(f, 0, 0), z: 0, heading: 0 };
+        return null;
+      }
+      const SPAWNS = [
+        spawnAlong(FAM[0], -1, 0),
+        spawnAlong(FAM[0], 1, 0),
+        spawnAlong(FAM[1], -1, 0),
+        spawnAlong(FAM[1], 1, 0),
+        spawnAlong(FAM[0], -1, -14000),
+        spawnAlong(FAM[0], -1, -28000),
+        spawnAlong(FAM[1], 1, -14000),
+        spawnAlong(FAM[1], -1, -14000),
+      ]
+        .filter(Boolean)
+        .filter((p, i, a) => a.every((q, j) => j >= i || Math.hypot(q.x - p.x, q.z - p.z) > 2500))
+        .slice(0, 5);
+      let spawnSpot = null;
+      function findSpawn() {
+        return (spawnSpot =
+          spawnSpot ||
+          (SPAWNS.length
+            ? SPAWNS[Math.floor(Math.random() * SPAWNS.length)]
+            : { x: centerOf(FAM[0], 0, 0), z: 0, heading: 0 }));
       }
       function start() {
         if (IS_TOUCH) {
@@ -8118,7 +8142,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         game.lapT = 0;
       }
       function resetWorld() {
-        // back to the start of the road
+        // back to this ride's starting town
         if (glider.on) toggleFly(glider.kind);
         if (car.skin !== roverSkin) {
           const i = parked.findIndex((p) => p.g === roverSkin);
