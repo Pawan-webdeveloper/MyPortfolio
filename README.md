@@ -120,7 +120,7 @@ Every one of the 32 regions is guarded by its own legendary — **Mewtwo** in Ca
 
 - **Read the floor:** every boss attack is telegraphed in red — arcs, rings, charge lanes, beam lines and falling circles — and the boss's body glows in the move's colour while it charges.
 - **Dodge and switch:** roll with **Space** (invincible for the first part of the roll), switch with **Q / Tab** to resist the boss's type, and let Pokémon on the bench recover HP.
-- **Hard mode only:** three or four clean hits knock out one of your Pokémon. Bosses sidestep attacks they see coming, chain moves, and enrage below half health with faster windups and more shots.
+- **Medium difficulty:** about five or six clean hits knock out one of your Pokémon, so you can trade some hits while still dodging the big ones. Bosses sidestep some attacks they see coming, chain moves, and enrage below half health with faster windups and extra shots.
 - **Win or lose:** beat the boss and it leaves its lair for good, saved in `localStorage`; lose and your team is healed so you can try again or walk away.
 
 ### World map and navigation

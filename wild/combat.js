@@ -201,7 +201,7 @@ export function bossStats(id, e) {
   return {
     name: e.name,
     types: e.types,
-    hp: Math.round(1500 + clamp(e.height, 1, 7) * 150), // hard mode: a boss is a long fight
+    hp: Math.round(900 + clamp(e.height, 1, 7) * 110), // medium: about a minute of good play
     moves: bossMoves(id, e),
     flies: FLYERS.has(id),
     quad: LEGS.quad.includes(id),
@@ -209,9 +209,10 @@ export function bossStats(id, e) {
 }
 
 /* ---------------- damage ---------------- */
-// Hard mode: three or four clean hits knock out one of your Pokémon, so every attack has to be dodged.
-export const PLAYER_SCALE = 0.1,
-  BOSS_SCALE = 0.22;
+// Medium: five or six clean hits knock out one of your Pokémon, and your team hits back harder,
+// so you can trade a few hits instead of dodging everything perfectly.
+export const PLAYER_SCALE = 0.13,
+  BOSS_SCALE = 0.18;
 
 /** a hit with `move` from a Pokémon of `atkTypes` on `defTypes`. Returns { dmg, crit, mult } */
 export function damage(move, atkTypes, defTypes, scale, rnd = Math.random) {

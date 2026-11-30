@@ -42,9 +42,9 @@ const SHAPE = {
   rain: { wind: 0.9, n: 3, radius: 3.4 },
 };
 
-/* Hard mode: bosses hit hard, attack often, chain attacks when enraged and sidestep your moves.
-   Everything stays fair because every boss attack is telegraphed and leaves an opening after it. */
-const HARD = { evade: 0.45, evadeEnraged: 0.65, evadeCd: 1.8, gap: [0.15, 0.5], chain: 0.5, track: 0.8, echo: 0.35, echoEnraged: 0.6, regen: 1.5 };
+/* Medium difficulty: bosses hit hard, attack often and sidestep some of your moves, but every
+   attack is telegraphed and leaves a real opening after it. All the tuning lives here. */
+const MED = { evade: 0.22, evadeEnraged: 0.35, evadeCd: 2.4, gap: [0.35, 0.85], chain: 0.25, track: 0.7, echo: 0.15, echoEnraged: 0.3, regen: 2.5 };
 
 export function createBattle(ctx) {
   const { camera, game, car, keys, A, SONGS, toast } = ctx;
@@ -1488,7 +1488,7 @@ export function createBattle(ctx) {
       sfx.roar();
       shake(0.5);
       banner(`${st.stats.name} is enraged!`, "faster · chains attacks", 1.4);
-      B.cd = Math.min(B.cd, 0.3);
+      B.cd = Math.min(B.cd, 0.45);
     }
   }
 
@@ -1693,7 +1693,7 @@ export function createBattle(ctx) {
   }
   function windup(mv, quick = 1) {
     const S = SHAPE[mv.shape],
-      k = (mv.sig ? 1.15 : 1) * (B.enraged ? 0.8 : 1) * quick;
+      k = (mv.sig ? 1.1 : 1) * (B.enraged ? 0.9 : 1) * quick;
     if (B.decal) killDecal(B.decal);
     for (const sp of B.rainSpots) killDecal(sp.d);
     B.rainSpots = [];
@@ -1718,14 +1718,14 @@ export function createBattle(ctx) {
         B.decal = decal("rect", { x: B.x, z: B.z, w: B.decalW, len: B.decalLen, rot, dur: B.wind });
         break;
       case "volley":
-        B.shotsLeft = S.shots + (B.enraged ? 2 : 0) + (mv.sig ? 2 : 0);
+        B.shotsLeft = S.shots + (B.enraged ? 1 : 0) + (mv.sig ? 1 : 0);
         B.shotT = 0;
         // the line the shots will fly along (tracks you until they're fired) — step off it
         B.decal = decal("rect", { x: B.x, z: B.z, w: 2, len: 40, rot, dur: B.wind * 0.55 });
         break;
       case "rain": {
         B.rainSpots = [];
-        const n = S.n + (B.enraged ? 1 : 0) + (mv.sig ? 1 : 0);
+        const n = S.n + (mv.sig ? 1 : 0);
         for (let i = 0; i < n; i++) {
           let x, z;
           for (let tries = 0; tries < 12; tries++) {
@@ -1819,8 +1819,8 @@ export function createBattle(ctx) {
         sfx.hit(true);
         if (B.rainSpots.some((sp) => Math.hypot(P.x - sp.x, P.z - sp.z) < S.radius + 0.5)) hurtPlayer(mv, P.x - 1, P.z - 1);
         B.rainSpots = [];
-        // hard mode: a second wave often follows, aimed at wherever you ran to
-        if (!B.echo && Math.random() < (B.enraged ? HARD.echoEnraged : HARD.echo)) {
+        // medium: a second wave sometimes follows, aimed at wherever you ran to
+        if (!B.echo && Math.random() < (B.enraged ? MED.echoEnraged : MED.echo)) {
           B.echo = true;
           return windup(mv, 0.85);
         }
@@ -1833,14 +1833,14 @@ export function createBattle(ctx) {
     B.state = "recover";
     B.echo = false;
     B.t = 0;
-    B.rec = t * (B.enraged ? 0.8 : 1);
-    B.cd = B.enraged && Math.random() < HARD.chain ? 0.05 : rr(HARD.gap[0], HARD.gap[1]) * (B.enraged ? 0.7 : 1);
+    B.rec = t * (B.enraged ? 0.9 : 1.25);
+    B.cd = B.enraged && Math.random() < MED.chain ? 0.05 : rr(MED.gap[0], MED.gap[1]) * (B.enraged ? 0.8 : 1);
   }
   // the boss reads your move and sidesteps it (only while it's free to move: never mid-attack or while recovering)
   function bossEvade() {
     if (st.phase !== "fight" || B.state !== "chase" || B.evadeCd > 0 || B.hp <= 0) return;
-    if (Math.random() > (B.enraged ? HARD.evadeEnraged : HARD.evade)) return;
-    B.evadeCd = HARD.evadeCd * (B.enraged ? 0.75 : 1);
+    if (Math.random() > (B.enraged ? MED.evadeEnraged : MED.evade)) return;
+    B.evadeCd = MED.evadeCd * (B.enraged ? 0.75 : 1);
     later(0.06, () => {
       if (B.state !== "chase" || B.hp <= 0) return;
       const f = toBoss();
@@ -1848,8 +1848,8 @@ export function createBattle(ctx) {
         dz = f.x;
       // step to the side that keeps it nearer the middle of the arena
       if (Math.hypot(B.x + dx * 8, B.z + dz * 8) > Math.hypot(B.x - dx * 8, B.z - dz * 8)) (dx = -dx), (dz = -dz);
-      B.evade = { t: 0, dur: 0.26, dx, dz, dist: 7 + B.r * 0.6 };
-      B.iframe = 0.36;
+      B.evade = { t: 0, dur: 0.26, dx, dz, dist: 6 + B.r * 0.5 };
+      B.iframe = 0.3;
       B.dodgeShown = false;
       sfx.whoosh();
       dust(B.x, B.z, 12, 6);
@@ -1859,7 +1859,7 @@ export function createBattle(ctx) {
   function tickBoss(dt) {
     const f = toBoss(),
       d = f.d,
-      speed = (B.enraged ? 9.5 : 7.5) * (B.swim ? 0.85 : 1),
+      speed = (B.enraged ? 8.5 : 6.8) * (B.swim ? 0.85 : 1),
       faceP = Math.atan2(f.x, f.z); // boss heading that faces the player (forward is −Z)
     B.t += dt;
     B.evadeCd -= dt;
@@ -1901,7 +1901,7 @@ export function createBattle(ctx) {
           const k = B.t / B.wind,
             mv = B.move;
           // aimed attacks track you until late in the windup, then lock: that's your cue to dodge
-          if ((mv.shape === "beam" || mv.shape === "dash" || mv.shape === "swipe" || mv.shape === "volley") && k < HARD.track) {
+          if ((mv.shape === "beam" || mv.shape === "dash" || mv.shape === "swipe" || mv.shape === "volley") && k < MED.track) {
             B.aimX = -f.x;
             B.aimZ = -f.z;
             if (B.decal) {
@@ -2001,7 +2001,7 @@ export function createBattle(ctx) {
     if (P.anim && (P.anim.t += dt) > P.anim.dur) P.anim = null;
     for (let i = 0; i < 4; i++) if (p.cd[i] > 0) p.cd[i] = Math.max(0, p.cd[i] - dt);
     // Pokémon resting on the bench slowly get their breath back: switching is how you recover
-    for (const q of st.team) if (q !== p && !q.out && q.hpNow < q.hp) q.hpNow = Math.min(q.hp, q.hpNow + HARD.regen * dt);
+    for (const q of st.team) if (q !== p && !q.out && q.hpNow < q.hp) q.hpNow = Math.min(q.hp, q.hpNow + MED.regen * dt);
     if ((P.barT = (P.barT || 0) + dt) > 0.5) (P.barT = 0), setBars();
     if (p.out) {
       P.vx = damp(P.vx, 0, 6, dt);

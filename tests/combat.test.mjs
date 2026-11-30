@@ -70,7 +70,7 @@ test("all 32 bosses have a signature move and four dodgeable attacks", () => {
     for (const m of b.moves) assert.ok(SHAPES.includes(m.shape), `${b.name} ${m.n}`);
     assert.ok(b.moves.some((m) => ["swipe", "slam", "dash"].includes(m.shape)), `${b.name} close attack`);
     assert.ok(b.moves.some((m) => ["beam", "volley", "rain"].includes(m.shape)), `${b.name} ranged attack`);
-    assert.ok(b.hp >= 1650 && b.hp <= 2550, `${b.name} hp ${b.hp}`);
+    assert.ok(b.hp >= 1000 && b.hp <= 1700, `${b.name} hp ${b.hp}`);
   }
 });
 
@@ -88,7 +88,7 @@ test("damage: STAB, type matchups, crits, never zero", () => {
       p = PARTY[i % 3];
     const h = bossHit(b.moves[i % 4], b, p).dmg;
     assert.ok(h >= 1 && h < p.hp * 0.6, "a boss hit never one-shots you");
-    assert.ok(bossHit(b.moves[i % 4], b, p, seq(0.99, 0.5)).dmg >= p.hp * 0.06, "hard mode: every boss hit hurts");
+    assert.ok(bossHit(b.moves[i % 4], b, p, seq(0.99, 0.5)).dmg >= p.hp * 0.04, "medium mode: every boss hit still hurts");
     assert.ok(playerHit(p.moves[i % 4], p, b).dmg >= 1);
   }
 });
@@ -128,11 +128,11 @@ test("touch buttons: labels fit, NINJA became Settings", () => {
   assert.match(html, /act === "g" && settings\) settings\.open\(\)/);
 });
 
-test("hard mode: the boss dodges, chains attacks and Greninja keeps its feet on the floor", () => {
+test("medium mode: the boss dodges, chains attacks and Greninja keeps its feet on the floor", () => {
   const src = readFileSync(new URL("../wild/battle.js", import.meta.url), "utf8");
-  const hard = Function(`return (${src.match(/const HARD = (\{[^}]*\});/)[1]})`)();
-  assert.ok(hard.evade >= 0.3 && hard.evadeEnraged > hard.evade, "the boss sidesteps, more when enraged");
-  assert.ok(hard.track >= 0.7 && hard.track < 0.9, "aimed attacks lock late, but leave time to react");
+  const med = Function(`return (${src.match(/const MED = (\{[^}]*\});/)[1]})`)();
+  assert.ok(med.evade >= 0.15 && med.evadeEnraged > med.evade, "the boss sidesteps, more when enraged");
+  assert.ok(med.track >= 0.65 && med.track < 0.9, "aimed attacks lock late, but leave time to react");
   assert.match(src, /function bossEvade\(\)/);
   assert.match(src, /B\.iframe > 0/); // a sidestepping boss can't be hit
   assert.match(src, /mm\.footOf/); // per-clip foot height: no sinking into the floor
